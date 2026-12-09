@@ -27,4 +27,24 @@ function overlayCanvas(className) {
   return { canvas, ctx };
 }
 
-module.exports = { clamp, rand, reduceMotion, finePointer, overlayCanvas };
+// One box per line of an element's words. Measured from the text itself, so a link that is shaking
+// as an inline-block still ends where its words do. Boxes that share a line (an element and the
+// text inside it) merge into one, so nothing is counted twice.
+function textLines(el) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const lines = [];
+  for (const r of range.getClientRects()) {
+    if (r.width < 2) continue;
+    const line = lines.find(l => Math.abs(l.bottom - r.bottom) < 3);
+    if (line) {
+      line.left = Math.min(line.left, r.left);
+      line.right = Math.max(line.right, r.right);
+      line.bottom = Math.max(line.bottom, r.bottom);
+      line.top = Math.min(line.top, r.top);
+    } else lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+  }
+  return lines;
+}
+
+module.exports = { clamp, rand, reduceMotion, finePointer, overlayCanvas, textLines };

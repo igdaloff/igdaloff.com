@@ -2,7 +2,7 @@
 // draws whatever carries current: hovered or focused elements, the cursor's arcs, the power-on
 // surge, scroll energy, and the ambient current while the site is on.
 
-const { clamp, rand, reduceMotion, finePointer, overlayCanvas } = require('./util');
+const { clamp, rand, reduceMotion, finePointer, overlayCanvas, textLines } = require('./util');
 const { task } = require('./scheduler');
 const { palette } = require('./palette');
 const { crackle } = require('./audio');
@@ -91,10 +91,7 @@ function segments(c) {
     const y = Math.round(r.top + r.height / 2) + 0.5;
     return [[r.left, y, r.right, y]];
   }
-  // The text's own line boxes, so an inline-block link (shaking on hover) still ends where its words do
-  const range = document.createRange();
-  range.selectNodeContents(c.el);
-  return [...range.getClientRects()].filter(r => r.width >= 2).map(r => [r.left, Math.round(r.bottom) - 1.5, r.right]);
+  return textLines(c.el).map(r => [r.left, Math.round(r.bottom) - 1.5, r.right]);
 }
 const segY = s => s[1];
 const onScreen = s => segY(s) > -20 && segY(s) < innerHeight + 20;

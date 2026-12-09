@@ -714,7 +714,7 @@ video {
 /* Palette. Canvas code reads these through a cache that refreshes on power change. */
 
 :root {
-  --ink: #0a0a0a;
+  --ink: #222222;
   --paper: #f4f3ef;
   --muted: #6a6a66;
   --line: #0a0a0a;
@@ -723,7 +723,6 @@ video {
   --glow: #2b59ff;
   /* arc halo */
   --grain: 0.06;
-  --pad: clamp(1.25rem, 4vw, 4rem);
 }
 
 /* Peek: pointing at the switch turns the lights off for as long as you hold there */
@@ -744,11 +743,14 @@ html {
 }
 
 body {
-  margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 400 17px/1.5 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font: 300 16px/1.5 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', sans-serif;
   overflow-x: hidden;
+  /* The original site's measure: one narrow column */
+  max-width: 60ch;
+  margin: 0 auto;
+  padding: 5rem 2rem;
 }
 
 .sr-only {
@@ -791,23 +793,13 @@ body.sag .track-player {
   opacity: 0.45;
 }
 
-/* ---- Masthead: the name, as big as the screen allows ---- */
-
-.masthead {
-  padding: var(--pad) var(--pad) 0;
-}
+/* ---- Name ---- */
 
 .name {
   margin: 0;
-  font-size: min(20.5vw, 19rem);
-  line-height: 0.8;
-  font-weight: 800;
-  letter-spacing: -0.065em;
-  margin-left: -0.05em;
-}
-
-.name-first {
-  display: block;
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 600;
 }
 
 /* The "off" in Igdaloff is the site's power switch */
@@ -996,7 +988,7 @@ a.zap,
 }
 
 .wire-main {
-  margin-top: clamp(1.5rem, 3vw, 3rem);
+  margin-top: 2rem;
 }
 
 /* ---- Wiring behind the walls: invisible in the light, drawn out from the switch in the dark ---- */
@@ -1055,82 +1047,29 @@ body.peek .wiring .ground {
   stroke: var(--ink);
 }
 
-/* ---- Board: an asymmetric grid under the name ---- */
+/* ---- Content: the original site's type, one column ---- */
 
 .board {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  -moz-column-gap: clamp(1rem, 2.5vw, 2.5rem);
-       column-gap: clamp(1rem, 2.5vw, 2.5rem);
-  row-gap: clamp(3rem, 7vw, 7rem);
-  padding: clamp(2rem, 4vw, 4rem) var(--pad) 12rem;
+  margin-top: 2rem;
+}
+
+.board > * + * {
+  margin-top: 3rem;
 }
 
 .label {
-  margin: 0 0 1.25rem;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
+  margin: 0 0 1rem;
+  font-weight: 700;
 }
 
-.intro {
-  grid-column: 1 / span 8;
-}
-
-.lede {
+.intro p,
+.links p,
+.stack p {
   margin: 0;
-  font-size: clamp(1.4rem, 2.55vw, 2.5rem);
-  line-height: 1.22;
-  letter-spacing: -0.018em;
-  max-width: 24em;
 }
 
 .lede strong {
-  font-weight: 700;
-}
-
-.links {
-  grid-column: 10 / -1;
-}
-
-.links ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.links a {
-  display: inline-block;
-  font-size: clamp(1.6rem, 3vw, 2.9rem);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
-  text-decoration-thickness: 2px;
-}
-
-.stack {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: baseline;
-  gap: 1.5rem;
-}
-
-.stack .label {
-  margin: 0;
-}
-
-.stack p {
-  margin: 0;
-  font-size: 15px;
-  color: var(--muted);
-}
-
-/* Projects: oversized rows, each sitting on its own wire */
-
-.playground {
-  grid-column: 1 / -1;
+  font-weight: 600;
 }
 
 .projects {
@@ -1139,46 +1078,19 @@ body.peek .wiring .ground {
   list-style: none;
 }
 
-.project {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  -moz-column-gap: clamp(1rem, 2.5vw, 2.5rem);
-       column-gap: clamp(1rem, 2.5vw, 2.5rem);
-  align-items: baseline;
-}
-
-.project .wire {
-  grid-column: 1 / -1;
-  margin-bottom: clamp(1rem, 2vw, 1.75rem);
-}
-
-.project-n {
-  grid-column: 1 / span 1;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+.project .wire,
+.playground > .wire {
+  margin-top: 1rem;
 }
 
 .project h3 {
-  grid-column: 2 / span 7;
-  margin: 0 0 clamp(1rem, 2vw, 1.75rem);
-  font-size: clamp(2.4rem, 6.6vw, 7rem);
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: -0.055em;
-}
-
-.project h3 a {
-  text-decoration-thickness: 0.04em;
-  text-underline-offset: 0.1em;
+  margin: 1rem 0 0;
+  font-weight: inherit;
+  font-size: inherit;
 }
 
 .project p {
-  grid-column: 9 / -1;
   margin: 0;
-  font-size: 16px;
-  color: var(--muted);
 }
 
 /* A charged row shakes like it is drawing too much current */
@@ -1187,11 +1099,6 @@ body.peek .wiring .ground {
 .project h3 a:focus-visible {
   display: inline-block;
   animation: crackle 0.35s steps(1) infinite;
-}
-
-.project:hover .project-n,
-.project:hover p {
-  color: var(--ink);
 }
 
 /* Grain: one static SVG noise tile used as a mask, colored by the palette. Jumps while on. */
@@ -1301,45 +1208,6 @@ body.on .grain {
   .track-player {
     left: auto;
     bottom: 1rem;
-  }
-}
-
-/* Small screens: one column, same scale relationships */
-
-@media (max-width: 799px) {
-  .intro,
-  .links,
-  .stack {
-    grid-column: 1 / -1;
-  }
-
-  .links ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.25rem;
-  }
-
-  .stack {
-    display: block;
-  }
-
-  .stack .label {
-    margin-bottom: 0.75rem;
-  }
-
-  .project-n {
-    grid-column: 1 / -1;
-    margin-bottom: 0.5rem;
-  }
-
-  .project h3 {
-    grid-column: 1 / -1;
-    margin-bottom: 0.75rem;
-  }
-
-  .project p {
-    grid-column: 1 / -1;
-    margin-bottom: 1.75rem;
   }
 }
 

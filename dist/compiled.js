@@ -171,7 +171,7 @@ module.exports = { load };
 // draws whatever carries current: hovered or focused elements, the cursor's arcs, the power-on
 // surge, scroll energy, and the ambient current while the site is on.
 
-const { clamp, rand, reduceMotion, finePointer, overlayCanvas } = require('./util');
+const { clamp, rand, reduceMotion, finePointer, overlayCanvas, textLines } = require('./util');
 const { task } = require('./scheduler');
 const { palette } = require('./palette');
 const { crackle } = require('./audio');
@@ -260,10 +260,7 @@ function segments(c) {
     const y = Math.round(r.top + r.height / 2) + 0.5;
     return [[r.left, y, r.right, y]];
   }
-  // The text's own line boxes, so an inline-block link (shaking on hover) still ends where its words do
-  const range = document.createRange();
-  range.selectNodeContents(c.el);
-  return [...range.getClientRects()].filter(r => r.width >= 2).map(r => [r.left, Math.round(r.bottom) - 1.5, r.right]);
+  return textLines(c.el).map(r => [r.left, Math.round(r.bottom) - 1.5, r.right]);
 }
 const segY = s => s[1];
 const onScreen = s => segY(s) > -20 && segY(s) < innerHeight + 20;
@@ -629,11 +626,33 @@ function overlayCanvas(className) {
   return { canvas, ctx };
 }
 
-module.exports = { clamp, rand, reduceMotion, finePointer, overlayCanvas };
+// One box per line of an element's words. Measured from the text itself, so a link that is shaking
+// as an inline-block still ends where its words do. Boxes that share a line (an element and the
+// text inside it) merge into one, so nothing is counted twice.
+function textLines(el) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const lines = [];
+  for (const r of range.getClientRects()) {
+    if (r.width < 2) continue;
+    const line = lines.find(l => Math.abs(l.bottom - r.bottom) < 3);
+    if (line) {
+      line.left = Math.min(line.left, r.left);
+      line.right = Math.max(line.right, r.right);
+      line.bottom = Math.max(line.bottom, r.bottom);
+      line.top = Math.min(line.top, r.top);
+    } else lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+  }
+  return lines;
+}
+
+module.exports = { clamp, rand, reduceMotion, finePointer, overlayCanvas, textLines };
 
 },{}],9:[function(require,module,exports){
 // The wiring behind the walls. A plain schematic from the power switch to every link it feeds,
 // built from the page's real layout. Hidden while the lights are on; it shows in the dark.
+
+const { textLines } = require('./util');
 
 const SVG = 'http://www.w3.org/2000/svg';
 const MS_PER_PX = 0.55; // the same speed as the power-on surge, so the line and the arcs agree
@@ -675,22 +694,16 @@ function draw() {
   const intro = page(document.querySelector('.intro').getBoundingClientRect());
   const blurb = page(document.querySelector('.project p').getBoundingClientRect());
 
-  // The trunk runs down the gutter between the wide column and the narrow one.
-  // In one column there is no gutter, so it runs down the margin.
+  // The trunk runs down the margin, just outside the column, or down the gutter if there is one
   const oneColumn = blurb.left <= intro.left + 1;
-  const trunkX = Math.round(oneColumn ? intro.left / 2 : (intro.right + blurb.left) / 2) + 0.5;
+  const trunkX = Math.round(oneColumn ? intro.left - Math.min(24, intro.left / 2) : (intro.right + blurb.left) / 2) + 0.5;
   const originY = power.bottom;
   const riseY = Math.round((power.bottom + wireMain.top) / 2) + 0.5;
   const powerX = Math.round((power.left + power.right) / 2) + 0.5;
 
   // A branch to each link, at its underline, from whichever side faces the trunk.
   // A branch that would cut through another link is left out.
-  const lines = a => {
-    const range = document.createRange(); // the words' own line boxes, steady while a link shakes
-    range.selectNodeContents(a);
-    return [...range.getClientRects()].filter(r => r.width >= 2).map(page);
-  };
-  const links = targets().map(a => ({ a, rects: lines(a) }));
+  const links = targets().map(a => ({ a, rects: textLines(a).map(page) }));
   const boxes = links.flatMap(l => l.rects);
   const runs = [];
   for (const { a, rects } of links) {
@@ -756,4 +769,4 @@ function setLive(target) {
 document.addEventListener('pointerover', e => setLive(e.target));
 document.addEventListener('focusin', e => setLive(e.target));
 
-},{}]},{},[1]);
+},{"./util":8}]},{},[1]);
