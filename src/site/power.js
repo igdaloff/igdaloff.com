@@ -11,6 +11,7 @@ const nameRest = document.querySelector('.name-rest');
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 
 let powered = false;
+let touched = false; // once the switch has been used, the hint never plays
 let timers = [];
 
 // Lights do not crossfade. They catch, drop, catch again, sag, then hold.
@@ -40,6 +41,7 @@ function lights(state) {
 
 function setPower(on) {
   powered = on;
+  touched = true;
   document.body.classList.remove('peek');
   timers.forEach(clearTimeout);
   timers = [];
@@ -68,6 +70,7 @@ btn.addEventListener('click', () => setPower(!powered));
 
 // Pointing at "off" cuts the lights for a look at the wiring. Clicking makes it stick.
 function peek(on) {
+  touched = true;
   document.body.classList.toggle('peek', on && !powered);
   palette.refresh();
 }
@@ -75,3 +78,29 @@ btn.addEventListener('pointerenter', e => e.pointerType === 'mouse' && peek(true
 btn.addEventListener('pointerleave', () => peek(false));
 btn.addEventListener('focus', () => btn.matches(':focus-visible') && peek(true));
 btn.addEventListener('blur', () => peek(false));
+
+// The hint. Few people would think to point at a word in a name, so once per visit, a few seconds
+// in, the switch shorts: its underline sparks and the lights stutter out long enough to glimpse
+// the wiring. It never plays once the switch has been used, and not with reduced motion.
+const HINT = [
+  [0, true],
+  [90, false],
+  [180, true],
+  [240, false]
+];
+if (!reduceMotion.matches && !sessionStorage.getItem('hinted')) {
+  setTimeout(() => {
+    if (touched || document.hidden) return;
+    sessionStorage.setItem('hinted', '1');
+    electric.jolt(btn);
+    document.body.classList.add('blip');
+    HINT.forEach(([t, dark]) =>
+      setTimeout(() => {
+        if (touched) return;
+        document.body.classList.toggle('peek', dark);
+        palette.refresh();
+      }, 120 + t)
+    );
+    setTimeout(() => document.body.classList.remove('blip'), 500);
+  }, 3500);
+}

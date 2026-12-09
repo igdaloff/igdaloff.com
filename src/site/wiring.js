@@ -39,7 +39,7 @@ function draw() {
   svg.setAttribute('height', doc.scrollHeight);
 
   const power = page(document.getElementById('power').getBoundingClientRect());
-  const wireMain = page(document.querySelector('.wire-main').getBoundingClientRect());
+  const board = page(document.querySelector('.board').getBoundingClientRect());
   const intro = page(document.querySelector('.intro').getBoundingClientRect());
   const blurb = page(document.querySelector('.project p').getBoundingClientRect());
 
@@ -47,7 +47,7 @@ function draw() {
   const oneColumn = blurb.left <= intro.left + 1;
   const trunkX = Math.round(oneColumn ? intro.left - Math.min(24, intro.left / 2) : (intro.right + blurb.left) / 2) + 0.5;
   const originY = power.bottom;
-  const riseY = Math.round((power.bottom + wireMain.top) / 2) + 0.5;
+  const riseY = Math.round((power.bottom + board.top) / 2) + 0.5;
   const powerX = Math.round((power.left + power.right) / 2) + 0.5;
 
   // A branch to each link, at its underline, from whichever side faces the trunk.

@@ -971,24 +971,11 @@ body.on .power:hover > span {
   }
 }
 
-/* ---- Wires: dead lines drawn by CSS, handed to the canvas while they carry current ---- */
-
-.wire {
-  height: 1px;
-  background: var(--line);
-}
-
-.wire.zap {
-  background: transparent;
-}
+/* While a link carries current, the canvas line stands in for its underline */
 
 a.zap,
 .power.zap {
   text-decoration-color: transparent;
-}
-
-.wire-main {
-  margin-top: 2rem;
 }
 
 /* ---- Wiring behind the walls: invisible in the light, drawn out from the switch in the dark ---- */
@@ -1047,6 +1034,12 @@ body.peek .wiring .ground {
   stroke: var(--ink);
 }
 
+/* During the hint the lights only blink, so the wiring is just there, like in a flash of lightning */
+
+body.blip .wiring * {
+  transition: none !important;
+}
+
 /* ---- Content: the original site's type, one column ---- */
 
 .board {
@@ -1076,11 +1069,6 @@ body.peek .wiring .ground {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.project .wire,
-.playground > .wire {
-  margin-top: 1rem;
 }
 
 .project h3 {

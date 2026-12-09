@@ -167,9 +167,8 @@ function load() {
 module.exports = { load };
 
 },{}],4:[function(require,module,exports){
-// Electricity. Every link, the power switch, and every .wire is a conductor. One overlay canvas
-// draws whatever carries current: hovered or focused elements, the cursor's arcs, the power-on
-// surge, scroll energy, and the ambient current while the site is on.
+// Electricity. Every link and the power switch is a conductor. One overlay canvas draws whatever
+// carries current: hovered or focused links, the cursor's arcs, and the power-on surge.
 
 const { clamp, rand, reduceMotion, finePointer, overlayCanvas, textLines } = require('./util');
 const { task } = require('./scheduler');
@@ -241,9 +240,8 @@ function drawBolt(x0, y0, x1, y1, power) {
 
 // ---- Conductors ---------------------------------------------------------------------------
 
-const conductors = [...document.querySelectorAll('main a, .power, .wire')].map(el => ({
+const conductors = [...document.querySelectorAll('main a, .power')].map(el => ({
   el,
-  wire: el.classList.contains('wire'),
   scale: parseFloat(el.dataset.zap || 1),
   hover: 0, // target from hover or focus
   kick: 0, // transient charge from arcs and surges, decays on its own
@@ -253,13 +251,8 @@ const conductors = [...document.querySelectorAll('main a, .power, .wire')].map(e
 }));
 const byEl = new Map(conductors.map(c => [c.el, c]));
 
-// The line a conductor carries current along: a link's underline, or a wire's center
+// The line a conductor carries current along: its underline, one segment per line of text
 function segments(c) {
-  if (c.wire) {
-    const r = c.el.getBoundingClientRect();
-    const y = Math.round(r.top + r.height / 2) + 0.5;
-    return [[r.left, y, r.right, y]];
-  }
   return textLines(c.el).map(r => [r.left, Math.round(r.bottom) - 1.5, r.right]);
 }
 const segY = s => s[1];
@@ -283,9 +276,6 @@ function nearest(x, y, maxDist) {
 
 let powered = false;
 let pointer = null; // { x, y } while a mouse is over the page
-let scrollEnergy = 0;
-let lastScrollY = scrollY;
-let lastScrollT = performance.now();
 const sparks = []; // short-lived arcs: { x0, y0, x1, y1, until, power }
 const surgeQueue = []; // { at, c } conductors waiting for the surge to reach them
 let lastTs = 0;
@@ -301,10 +291,9 @@ const loop = task(
   ts => {
     const dt = lastTs ? Math.min(0.08, (ts - lastTs) / 1000) : 0.033;
     lastTs = ts;
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    scrollEnergy = Math.max(0, scrollEnergy - dt * 1.6);
 
     // The surge reaches conductors in page order and jumps from each one to the next
     while (surgeQueue.length && surgeQueue[0].at <= ts) {
@@ -315,14 +304,12 @@ const loop = task(
       if (s && f && onScreen(s) && onScreen(f)) spark(f[0], f[1], s[0], s[1], 1, 140);
     }
 
-    let busy = sparks.length > 0 || surgeQueue.length > 0 || scrollEnergy > 0 || powered || !!pointer;
+    let busy = sparks.length > 0 || surgeQueue.length > 0 || !!pointer;
 
     for (const c of conductors) {
       c.rects = segments(c);
       const visible = c.rects.some(onScreen);
-      const ambient = powered && c.wire ? 0.22 : 0;
-      const scrolled = c.wire && visible ? scrollEnergy * 0.8 : 0;
-      const target = Math.max(c.hover, c.kick, ambient, scrolled);
+      const target = Math.max(c.hover, c.kick);
       c.kick = Math.max(0, c.kick - dt * 2.2);
       // fast attack, slower release, like an envelope
       c.level = target > c.level ? Math.min(target, c.level + dt / 0.1) : Math.max(target, c.level - dt / 0.3);
@@ -335,23 +322,15 @@ const loop = task(
       if (!live || !visible) continue;
       busy = true;
 
-      ctx.strokeStyle = palette.spark;
       for (const s of c.rects) {
         if (!onScreen(s)) continue;
         const [x0, y, x1] = s;
-        const h = (c.wire ? 2.5 + 9 * c.level : 4.5 * c.level) * c.scale;
+        const h = 4.5 * c.level * c.scale;
         ctx.strokeStyle = palette.glow;
         zapLine(ctx, x0, y, x1, y, h * 1.5, 3, 0.18 * c.level);
         ctx.strokeStyle = palette.spark;
         zapLine(ctx, x0, y, x1, y, h * 0.6, 0.6, 0.4 * c.scale);
-        zapLine(ctx, x0, y, x1, y, h * 0.5, c.wire ? 1.3 : 1.2, Math.min(1, c.level * 1.4));
-      }
-
-      // While on, live wires throw the occasional arc off their own length
-      if (powered && c.wire && Math.random() < 0.025 * c.level) {
-        const s = c.rects[0];
-        const x = rand(s[0], s[2]);
-        spark(x, s[1], x + rand(-60, 60), s[1] + rand(-70, 70), 0.6, 70);
+        zapLine(ctx, x0, y, x1, y, h * 0.5, 1.2, Math.min(1, c.level * 1.4));
       }
     }
 
@@ -389,13 +368,13 @@ const hoverTargets = el => {
   const group = el.closest('[data-circuit]');
   const own = el.closest('main a, .power');
   const set = new Set(own ? [byEl.get(own)] : []);
-  if (group) group.querySelectorAll('a, .wire').forEach(n => byEl.get(n) && set.add(byEl.get(n)));
+  if (group) group.querySelectorAll('a').forEach(n => byEl.get(n) && set.add(byEl.get(n)));
   return [...set].filter(Boolean);
 };
 let hovered = [];
 function setHover(list) {
   hovered.forEach(c => !list.includes(c) && (c.hover = 0));
-  list.forEach(c => (c.hover = c.wire ? 0.75 : 1));
+  list.forEach(c => (c.hover = 1));
   hovered = list;
   wake();
 }
@@ -413,20 +392,6 @@ document.addEventListener('pointermove', e => {
   wake();
 });
 document.documentElement.addEventListener('pointerleave', () => (pointer = null));
-
-// Scrolling moves charge: the faster the page moves, the harder the wires crackle
-window.addEventListener(
-  'scroll',
-  () => {
-    const now = performance.now();
-    const v = Math.abs(scrollY - lastScrollY) / Math.max(1, now - lastScrollT); // px per ms
-    lastScrollY = scrollY;
-    lastScrollT = now;
-    scrollEnergy = Math.min(1, Math.max(scrollEnergy, v / 2.5));
-    wake();
-  },
-  { passive: true }
-);
 
 // ---- Power --------------------------------------------------------------------------------
 
@@ -449,7 +414,15 @@ function surge(on) {
   wake();
 }
 
-module.exports = { surge, zapLine };
+// A single jolt through one conductor, as if it took a stray charge
+function jolt(el) {
+  const c = byEl.get(el);
+  if (!c || reduceMotion.matches) return;
+  c.kick = 1;
+  wake();
+}
+
+module.exports = { surge, jolt, zapLine };
 
 },{"./audio":2,"./palette":5,"./scheduler":7,"./util":8}],5:[function(require,module,exports){
 // Cached palette. CSS custom properties are the source of truth; canvas code reads this cache
@@ -483,6 +456,7 @@ const nameRest = document.querySelector('.name-rest');
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 
 let powered = false;
+let touched = false; // once the switch has been used, the hint never plays
 let timers = [];
 
 // Lights do not crossfade. They catch, drop, catch again, sag, then hold.
@@ -512,6 +486,7 @@ function lights(state) {
 
 function setPower(on) {
   powered = on;
+  touched = true;
   document.body.classList.remove('peek');
   timers.forEach(clearTimeout);
   timers = [];
@@ -540,6 +515,7 @@ btn.addEventListener('click', () => setPower(!powered));
 
 // Pointing at "off" cuts the lights for a look at the wiring. Clicking makes it stick.
 function peek(on) {
+  touched = true;
   document.body.classList.toggle('peek', on && !powered);
   palette.refresh();
 }
@@ -547,6 +523,32 @@ btn.addEventListener('pointerenter', e => e.pointerType === 'mouse' && peek(true
 btn.addEventListener('pointerleave', () => peek(false));
 btn.addEventListener('focus', () => btn.matches(':focus-visible') && peek(true));
 btn.addEventListener('blur', () => peek(false));
+
+// The hint. Few people would think to point at a word in a name, so once per visit, a few seconds
+// in, the switch shorts: its underline sparks and the lights stutter out long enough to glimpse
+// the wiring. It never plays once the switch has been used, and not with reduced motion.
+const HINT = [
+  [0, true],
+  [90, false],
+  [180, true],
+  [240, false]
+];
+if (!reduceMotion.matches && !sessionStorage.getItem('hinted')) {
+  setTimeout(() => {
+    if (touched || document.hidden) return;
+    sessionStorage.setItem('hinted', '1');
+    electric.jolt(btn);
+    document.body.classList.add('blip');
+    HINT.forEach(([t, dark]) =>
+      setTimeout(() => {
+        if (touched) return;
+        document.body.classList.toggle('peek', dark);
+        palette.refresh();
+      }, 120 + t)
+    );
+    setTimeout(() => document.body.classList.remove('blip'), 500);
+  }, 3500);
+}
 
 },{"./audio":2,"./electric":4,"./palette":5,"./util":8}],7:[function(require,module,exports){
 // One requestAnimationFrame loop for the whole site. Each system registers a task with its
@@ -613,16 +615,20 @@ function fitCanvas(canvas, ctx, w, h) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-// Full-viewport overlay canvas, sized now and on every resize
+// Full-viewport overlay canvas, sized now and whenever the viewport changes
 function overlayCanvas(className) {
   const canvas = document.createElement('canvas');
   canvas.className = className;
   canvas.setAttribute('aria-hidden', 'true');
   document.body.appendChild(canvas);
   const ctx = canvas.getContext('2d');
-  const size = () => fitCanvas(canvas, ctx, innerWidth, innerHeight);
+  // The page's width without the scrollbar, which is what the canvas is shown at. Sizing to the
+  // window instead would squeeze every line toward the left when a scrollbar is showing.
+  const root = document.documentElement;
+  const size = () => fitCanvas(canvas, ctx, root.clientWidth, root.clientHeight);
   size();
   window.addEventListener('resize', size);
+  new ResizeObserver(size).observe(root); // a scrollbar can appear without the window resizing
   return { canvas, ctx };
 }
 
@@ -690,7 +696,7 @@ function draw() {
   svg.setAttribute('height', doc.scrollHeight);
 
   const power = page(document.getElementById('power').getBoundingClientRect());
-  const wireMain = page(document.querySelector('.wire-main').getBoundingClientRect());
+  const board = page(document.querySelector('.board').getBoundingClientRect());
   const intro = page(document.querySelector('.intro').getBoundingClientRect());
   const blurb = page(document.querySelector('.project p').getBoundingClientRect());
 
@@ -698,7 +704,7 @@ function draw() {
   const oneColumn = blurb.left <= intro.left + 1;
   const trunkX = Math.round(oneColumn ? intro.left - Math.min(24, intro.left / 2) : (intro.right + blurb.left) / 2) + 0.5;
   const originY = power.bottom;
-  const riseY = Math.round((power.bottom + wireMain.top) / 2) + 0.5;
+  const riseY = Math.round((power.bottom + board.top) / 2) + 0.5;
   const powerX = Math.round((power.left + power.right) / 2) + 0.5;
 
   // A branch to each link, at its underline, from whichever side faces the trunk.

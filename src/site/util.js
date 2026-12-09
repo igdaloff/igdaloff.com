@@ -14,16 +14,20 @@ function fitCanvas(canvas, ctx, w, h) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-// Full-viewport overlay canvas, sized now and on every resize
+// Full-viewport overlay canvas, sized now and whenever the viewport changes
 function overlayCanvas(className) {
   const canvas = document.createElement('canvas');
   canvas.className = className;
   canvas.setAttribute('aria-hidden', 'true');
   document.body.appendChild(canvas);
   const ctx = canvas.getContext('2d');
-  const size = () => fitCanvas(canvas, ctx, innerWidth, innerHeight);
+  // The page's width without the scrollbar, which is what the canvas is shown at. Sizing to the
+  // window instead would squeeze every line toward the left when a scrollbar is showing.
+  const root = document.documentElement;
+  const size = () => fitCanvas(canvas, ctx, root.clientWidth, root.clientHeight);
   size();
   window.addEventListener('resize', size);
+  new ResizeObserver(size).observe(root); // a scrollbar can appear without the window resizing
   return { canvas, ctx };
 }
 
