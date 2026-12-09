@@ -40,6 +40,7 @@ function lights(state) {
 
 function setPower(on) {
   powered = on;
+  document.body.classList.remove('peek');
   timers.forEach(clearTimeout);
   timers = [];
   if (on) getAudio(); // created inside the click, so the browser allows it
@@ -64,3 +65,13 @@ function setPower(on) {
 }
 
 btn.addEventListener('click', () => setPower(!powered));
+
+// Pointing at "off" cuts the lights for a look at the wiring. Clicking makes it stick.
+function peek(on) {
+  document.body.classList.toggle('peek', on && !powered);
+  palette.refresh();
+}
+btn.addEventListener('pointerenter', e => e.pointerType === 'mouse' && peek(true));
+btn.addEventListener('pointerleave', () => peek(false));
+btn.addEventListener('focus', () => btn.matches(':focus-visible') && peek(true));
+btn.addEventListener('blur', () => peek(false));

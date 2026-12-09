@@ -91,7 +91,10 @@ function segments(c) {
     const y = Math.round(r.top + r.height / 2) + 0.5;
     return [[r.left, y, r.right, y]];
   }
-  return [...c.el.getClientRects()].filter(r => r.width >= 2).map(r => [r.left, Math.round(r.bottom) - 1.5, r.right]);
+  // The text's own line boxes, so an inline-block link (shaking on hover) still ends where its words do
+  const range = document.createRange();
+  range.selectNodeContents(c.el);
+  return [...range.getClientRects()].filter(r => r.width >= 2).map(r => [r.left, Math.round(r.bottom) - 1.5, r.right]);
 }
 const segY = s => s[1];
 const onScreen = s => segY(s) > -20 && segY(s) < innerHeight + 20;

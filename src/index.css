@@ -13,7 +13,9 @@
   --grain: 0.06;
   --pad: clamp(1.25rem, 4vw, 4rem);
 }
-body.on {
+/* Peek: pointing at the switch turns the lights off for as long as you hold there */
+body.on,
+body.peek {
   --ink: #f4f3ef;
   --paper: #050505;
   --muted: #8d8d88;
@@ -233,6 +235,53 @@ a.zap,
 }
 .wire-main {
   margin-top: clamp(1.5rem, 3vw, 3rem);
+}
+
+/* ---- Wiring behind the walls: invisible in the light, drawn out from the switch in the dark ---- */
+.wiring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  visibility: hidden;
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 28%, transparent);
+  stroke-width: 1;
+}
+body.on .wiring,
+body.peek .wiring {
+  visibility: visible;
+}
+.wiring path[pathLength] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.wiring circle,
+.wiring .ground {
+  opacity: 0;
+}
+.wiring .joint {
+  fill: color-mix(in srgb, var(--ink) 45%, transparent);
+  stroke: none;
+}
+.wiring .terminal {
+  fill: var(--paper);
+}
+body.on .wiring path[pathLength],
+body.peek .wiring path[pathLength] {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--dur) linear var(--delay);
+}
+body.on .wiring circle,
+body.on .wiring .ground,
+body.peek .wiring circle,
+body.peek .wiring .ground {
+  opacity: 1;
+  transition: opacity 0s linear var(--delay);
+}
+.wiring .live {
+  stroke: var(--ink);
 }
 
 /* ---- Board: an asymmetric grid under the name ---- */
@@ -484,6 +533,9 @@ body.on .grain {
   body.on .grain,
   .animate-slide-in {
     animation: none !important;
+  }
+  .wiring * {
+    transition: none !important;
   }
   .animate-slide-in {
     transform: none;

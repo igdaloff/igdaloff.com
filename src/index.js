@@ -4,6 +4,7 @@ const palette = require('./site/palette');
 const card = require('./site/card');
 require('./site/electric');
 require('./site/power');
+require('./site/wiring');
 
 palette.refresh();
 card.load();
